@@ -29,6 +29,10 @@ public class PlayerCombat : MonoBehaviour
     [Tooltip("Animator 攻击状态所在的 Layer 索引（和 AttackHitDetection 保持一致）")]
     [SerializeField] private int attackLayerIndex = 1;
 
+    [Header("音效")]
+    [Tooltip("挥刀破空声（空A也会响，留空则不播）")]
+    [SerializeField] private AudioCue swingCue;
+
     [Header("软锁定（出手自动转向最近敌人）")]
     [Tooltip("敌人所在层（只勾 Enemy）")]
     [SerializeField] private LayerMask enemyMask = 1 << 7;
@@ -126,6 +130,9 @@ public class PlayerCombat : MonoBehaviour
     {
         _comboIndex = stage;
         _phase = CombatPhase.Attacking;
+
+        // 每段进入攻击状态时播一次挥刀声：空A也有；命中音另由 AttackHitDetection 播
+        swingCue?.PlayAt(transform.position);
     }
 
     // ==================== 状态切换 ====================

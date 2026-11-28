@@ -808,6 +808,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   flashDuration: 0.08
   flashColor: {r: 3, g: 3, b: 3, a: 1}
+  hurtCue: {fileID: 11400000, guid: 05b74e7c5c220b74185be4da398b2f19, type: 2}
   knockbackDistance: 0.35
   knockbackDuration: 0.12
 --- !u!4 &5722412988165807534 stripped

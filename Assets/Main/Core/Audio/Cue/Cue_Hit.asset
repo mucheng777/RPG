@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35c5727ec9b2b44419a002877752451d, type: 3}
+  m_Name: Cue_Hit
+  m_EditorClassIdentifier: 
+  clips:
+  - {fileID: 8300000, guid: c1c63d14bc9d9497b8f9b39c4ea3b1c7, type: 3}
+  volumeRange: {x: 0.9, y: 1.1}
+  pitchRange: {x: 0.95, y: 1.05}
+  spatialBlend: 1
+  mixerGroup: {fileID: 3510370293579769015, guid: 6971614390b52af4c8d30456a14f5fdb,
+    type: 2}

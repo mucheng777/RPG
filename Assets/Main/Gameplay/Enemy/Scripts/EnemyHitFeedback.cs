@@ -27,6 +27,10 @@ public class EnemyHitFeedback : MonoBehaviour
     [Tooltip("闪白色（乘到 _BaseColor 上，大于 1 会更亮更白）")]
     [SerializeField] private Color flashColor = new Color(3f, 3f, 3f, 1f);
 
+    [Header("音效")]
+    [Tooltip("受击音效（留空则不播）")]
+    [SerializeField] private AudioCue hurtCue;
+
     [Header("击退")]
     [Tooltip("击退距离（米）")]
     [Min(0f)]
@@ -78,6 +82,7 @@ public class EnemyHitFeedback : MonoBehaviour
 
     private void OnDamaged(DamageInfo info)
     {
+        hurtCue?.PlayAt(transform.position);
         Flash();
         Knockback(info.Source);
     }

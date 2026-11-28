@@ -26,6 +26,10 @@ public class ItemPickup : MonoBehaviour
     [Min(1)]
     [SerializeField] private int count = 1;
 
+    [Header("音效")]
+    [Tooltip("拾取音效（留空则不播）")]
+    [SerializeField] private AudioCue pickupCue;
+
     [Header("表现（占位）")]
     [Tooltip("上下浮动高度")]
     [SerializeField] private float bobHeight = 0.12f;
@@ -82,11 +86,14 @@ public class ItemPickup : MonoBehaviour
     /// 由生成方调用：设置内容并刷新视觉。
     /// 对象池复用时会再次调用，因此这里必须幂等、且不依赖 Awake/Start。
     /// </summary>
-    public void Setup(ItemDefinition definition, int amount)
+    public void Setup(ItemDefinition definition, int amount, AudioCue cue = null)
     {
         item = definition;
         count = Mathf.Max(1, amount);
         _lifeTimer = lifetime;
+
+        // 掉落表统一配的拾取音优先；prefab 上单独配了则保留
+        if (cue != null) pickupCue = cue;
 
         name = definition != null ? $"Drop_{definition.itemId}" : "Drop_Unknown";
         EnsureVisual();
@@ -107,6 +114,7 @@ public class ItemPickup : MonoBehaviour
         count -= added;
         if (count > 0) return true; // 只放进一部分，剩余继续留在地上
 
+        pickupCue?.PlayAt(transform.position);
         Despawn();
         return true;
     }

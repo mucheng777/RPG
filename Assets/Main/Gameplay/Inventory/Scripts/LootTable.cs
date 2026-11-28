@@ -73,6 +73,10 @@ public class LootTable : ScriptableObject
     [Tooltip("掉落物预制体（需挂 ItemPickup）。留空则运行时生成占位实体")]
     public GameObject dropPrefab;
 
+    [Header("音效")]
+    [Tooltip("掉落物被拾取时的音效（留空则不播）")]
+    public AudioCue pickupCue;
+
     [Header("掉落内容")]
     public List<LootEntry> entries = new List<LootEntry>();
 

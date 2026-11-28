@@ -65,7 +65,7 @@ public static class LootSpawner
         ItemPickup pickup = instance.GetComponent<ItemPickup>();
         if (pickup == null) pickup = instance.AddComponent<ItemPickup>();
 
-        pickup.Setup(item, count);
+        pickup.Setup(item, count, table != null ? table.pickupCue : null);
         return pickup;
     }
 

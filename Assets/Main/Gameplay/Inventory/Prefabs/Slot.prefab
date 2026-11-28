@@ -298,7 +298,7 @@ GameObject:
   - component: {fileID: 6938865909610169892}
   - component: {fileID: 4102929751438539697}
   m_Layer: 0
-  m_Name: Solt
+  m_Name: Slot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

@@ -46,6 +46,10 @@ public class AttackHitDetection : MonoBehaviour
     [Min(0f)] [SerializeField] private float stage3Damage = 40f;
     [Min(0f)] [SerializeField] private float stage4Damage = 55f;
 
+    [Header("音效")]
+    [Tooltip("命中音效（留空则不播）")]
+    [SerializeField] private AudioCue hitCue;
+
     [Header("打击感（命中反馈）")]
     [Tooltip("命中卡顿时长（秒，真实时间）")]
     [SerializeField] private float hitStopDuration = 0.06f;
@@ -137,6 +141,7 @@ public class AttackHitDetection : MonoBehaviour
         // 至少砍中一个活目标 → 顿帧 + 震屏
         if (hitAny)
         {
+            hitCue?.PlayAt(center);
             HitStop();
             if (ThirdPersonCamera.Instance != null)
                 ThirdPersonCamera.Instance.Shake(shakeDuration, shakeMagnitude);

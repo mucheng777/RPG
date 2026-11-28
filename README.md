@@ -9,7 +9,8 @@
 |---|---|
 | 框架层（生命值 / 战斗 / 流程 / UI / 对象池 / 相机 / 背包） | ✅ 完成 |
 | 内容层（双敌人 AI + 动画 / 掉落 / 拾取 / 打击感） | ✅ 完成 |
-| 待补（音频 / 存档 / 技能 / 单元测试 / 打包发布） | 🚧 进行中 |
+| 音频框架（AudioManager / AudioCue / AudioMixer 快照） | ✅ 完成 |
+| 待补（音频资源 / 存档 / 技能 / 单元测试 / 打包发布） | 🚧 进行中 |
 
 <!-- TODO: 放一张 3~5 秒的游戏 GIF 或截图，面试官第一眼就看这个 -->
 <!-- ![gameplay](Docs/preview.gif) -->
@@ -97,8 +98,10 @@ Assets/
 │   │   │   ├── UI/HealthBarUI.cs            # 血条：前景条 + 残影条双值插值
 │   │   │   ├── Data/HealthProfile.asset
 │   │   │   └── Prefabs/HealthBarCanvas.prefab
-│   │   └── ObjectPool/
-│   │       └── Scripts/                     # IPoolable / ObjectPool<T> / PoolManager
+│   │   ├── ObjectPool/
+│   │   │   └── Scripts/                     # IPoolable / ObjectPool<T> / PoolManager
+│   │   └── Audio/
+│   │       └── Scripts/                     # AudioManager / AudioCue / UIButtonSound
 │   │
 │   ├── Flow/                                # 游戏流程（主菜单/游玩/暂停/死亡）
 │   │   ├── Scripts/                         # GameState / GameManager / GameFlowProfile
@@ -445,6 +448,26 @@ PoolManager (MonoBehaviour, 全局唯一)
 - 点击检测前先判断 `EventSystem.IsPointerOverGameObject()`，指针在 UI 上时不触发攻击（否则点「开始游戏」会顺带挥刀）；
 - `InventoryUI` / `PickupPromptUI` / `PauseInputHandler` / `HealthTestInput` 仍用旧 `Input.GetKeyDown`，靠 `Active Input Handling = Both` 兼容。
 
+### 5.10 音频
+
+**职责**：一处管理 BGM / 环境音 / 音效，业务代码不直接碰 `AudioSource`。
+
+```
+AudioManager（单例）
+├─ BGM A / B       双 Source 交叉淡入淡出，切歌不硬切
+├─ Ambient         环境音循环
+├─ SFX 1~10        音效池，PlayOneShot 叠加播放
+└─ AudioMixer      Master / BGM / SFX / UI / Ambient + Menu/Battle 快照
+业务调用：AudioCue.PlayAt(pos) / Play2D()
+```
+
+- **AudioCue（SO）**：一个音效事件 = 多个 clip + 音量/音高随机范围 + 空间混合 + 输出分组。改音只换资产，业务代码不动。
+- **BGM 自动切换**：订阅 `GameManager.OnStateChanged`，`MainMenu/PlayerDead → 菜单曲`，`Playing → 战斗曲`；暂停由 `AudioListener.pause` 冻结，不重复切歌。
+- **交叉淡入淡出**：`Crossfade` 用 `unscaledDeltaTime`，暂停/顿帧时淡变仍稳定。
+- **已接入**：`PlayerCombat` 挥刀（空A也响）、`AttackHitDetection` 命中、`EnemyHitFeedback` 敌人受击、`PlayerHealth` 玩家受击、`EnemyRangedAttack` 吐弹、`ItemPickup` 拾取、`UIButtonSound` 按钮点击。
+- **可选依赖**：`AudioMixer` 留空时分组/快照失效，但播放正常。
+- 配置步骤、免费音源、学习路径见 `Docs/音频系统使用说明.md`。
+
 ---
 
 ## 6. 关键调用链
@@ -647,7 +670,7 @@ public class SettingsPanel : GamePanel
 
 ### 待补（按优先级）
 
-- [ ] **零音效**：全项目无 `AudioSource`/`AudioClip`。缺挥砍、命中、受伤、死亡、UI 点击 + AudioMixer。这是性价比最高的补齐项。
+- [ ] **音频资源待放**：框架已搭好（`AudioManager` + `AudioCue` + `AudioMixer` 快照，配置见 `Docs/音频系统使用说明.md`），待放入挥砍/命中/受伤/死亡/UI 点击/BGM 音频文件。
 - [ ] **无单元测试**：`test-framework 1.1.33` 已安装，但 `Assets` 下 `[Test]` 出现 0 次。`DamageCalculator` / `HealthComponent` / `ObjectPool` / `Inventory.Transfer` 都是现成的 EditMode 用例目标，且需先加 `Tests` asmdef。
 - [ ] **无存档 / 读档**：`Inventory` 底部已留 `CaptureState / RestoreState` 扩展点注释，缺 `ItemDatabase`（id → 资产映射）与 JSON 版本迁移。
 - [ ] **无技能与冷却、无资源条、无经验升级**。

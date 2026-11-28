@@ -30,6 +30,10 @@ public class EnemyRangedAttack : MonoBehaviour
     [Tooltip("瞄准点相对目标脚下的高度偏移（瞄胸口，不然全打脚）")]
     [SerializeField] private float aimHeight = 1f;
 
+    [Header("音效")]
+    [Tooltip("吐弹音效（留空则不播）")]
+    [SerializeField] private AudioCue shootCue;
+
     private EnemyBrain _brain;
     private Transform _pendingTarget;
 
@@ -79,6 +83,7 @@ public class EnemyRangedAttack : MonoBehaviour
             Debug.LogWarning($"[RangedAttack] 炸弹预制体 {projectilePrefab.name} 上没有 EnemyProjectile 脚本！", this);
             return;
         }
+        shootCue?.PlayAt(spawnPos);
         projectile.Launch(dir, projectileSpeed, _brain.Profile.attackDamage, transform);
     }
 }

@@ -19,6 +19,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   dropPrefab: {fileID: 0}
+  pickupCue: {fileID: 11400000, guid: 63b8ea9f9136c7b4ea885993ab109599, type: 2}
   entries:
   - item: {fileID: 11400000, guid: 7531ba34ad59d2747a0619049f3cc9e3, type: 2}
     minCount: 1

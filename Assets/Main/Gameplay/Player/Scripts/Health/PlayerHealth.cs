@@ -20,7 +20,27 @@ public class PlayerHealth : HealthComponent, IRevivable
     [Tooltip("复活后的无敌时间（秒），避免刚复活就被贴脸秒杀")]
     [SerializeField] private float reviveInvincibility = 1.5f;
 
+    [Header("音效")]
+    [Tooltip("玩家受击音效（留空则不播）")]
+    [SerializeField] private AudioCue hurtCue;
+
     private float _invincibleTimer;
+
+    void OnEnable()
+    {
+        OnDamaged += HandleDamaged;
+    }
+
+    void OnDisable()
+    {
+        OnDamaged -= HandleDamaged;
+    }
+
+    private void HandleDamaged(DamageInfo info)
+    {
+        // 无敌帧内的伤害在 TakeDamage 里已被挡掉，不会走到这里，所以不会刷屏
+        hurtCue?.PlayAt(transform.position);
+    }
 
     void Update()
     {

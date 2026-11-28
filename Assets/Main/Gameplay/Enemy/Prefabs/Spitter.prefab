@@ -449,6 +449,7 @@ MonoBehaviour:
   projectileSpeed: 14
   spawnOffset: {x: 0, y: 1.2, z: 0.5}
   aimHeight: 1
+  shootCue: {fileID: 11400000, guid: 01430cfb1bbc426439bc3ebb55658e58, type: 2}
 --- !u!195 &5901234567890123451
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -501,6 +502,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   flashDuration: 0.08
   flashColor: {r: 3, g: 3, b: 3, a: 1}
+  hurtCue: {fileID: 11400000, guid: 05b74e7c5c220b74185be4da398b2f19, type: 2}
   knockbackDistance: 0.35
   knockbackDuration: 0.12
 --- !u!4 &5547975857172036511 stripped

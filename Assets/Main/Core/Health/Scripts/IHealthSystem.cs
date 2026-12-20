@@ -1,7 +1,8 @@
 using System;
 
 /// <summary>
-/// 生命值系统数据契约（ISP：只暴露"读状态 + 订阅事件 + 治疗"）。
+/// 接口，接口永远不能挂载，只能写能做什么，不能写做了什么
+/// 生命值系统数据契约（查血 + 听血条变化 + 加血）。
 /// 任何有血量的角色（玩家 / 敌人 / NPC / 可破坏物）实现此接口。
 ///
 /// 设计意图：
@@ -13,24 +14,15 @@ using System;
 /// </summary>
 public interface IHealthSystem
 {
-    /// <summary>最大血量（只读）</summary>
-    float MaxHealth { get; }
+    float MaxHealth { get; } // 最大血量（只读）
 
-    /// <summary>当前血量（只读，范围 0 ~ MaxHealth）</summary>
-    float CurrentHealth { get; }
+    float CurrentHealth { get; } // 当前血量（只读，范围 0 ~ MaxHealth）
 
-    /// <summary>是否存活</summary>
-    bool IsAlive { get; }
+    bool IsAlive { get; } // 是否存活
 
-    /// <summary>
-    /// 血量变化事件（观察者模式）。参数：(当前血量, 最大血量)。
-    /// UI 订阅此事件刷新，禁止每帧轮询 CurrentHealth。
-    /// </summary>
-    event Action<float, float> OnHealthChanged;
+    event Action<float, float> OnHealthChanged;   // 血量变化事件（观察者模式）。UI 订阅此事件刷新，禁止每帧轮询 CurrentHealth。
 
-    /// <summary>死亡事件（仅触发一次，死亡锁保证）</summary>
-    event Action OnDied;
+    event Action OnDied; //死亡事件（仅触发一次，死亡锁保证）
 
-    /// <summary>治疗（超出上限自动截断；死亡状态无效）</summary>
-    void Heal(float amount);
+    void Heal(float amount); //治疗（超出上限自动截断；死亡状态无效）
 }

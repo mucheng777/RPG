@@ -23,11 +23,9 @@ public class PlayerAnimator : MonoBehaviour
     {
         if (_animator == null || _locomotion == null) return;
 
-        float targetSpeed = _locomotion.IsMoving
-            ? (_locomotion.IsSprinting ? _locomotion.SprintSpeed : _locomotion.WalkSpeed)
-            : 0f;
+        float targetSpeed = _locomotion.IsMoving ? _locomotion.MoveSpeed : 0f;
 
-        // dampTime=0.15s 让 Speed 平滑过渡，避免走路/跑步切换时动画跳变
+        // dampTime=0.15s 让 Speed 平滑过渡，避免起步/停步时动画跳变
         _animator.SetFloat(SpeedHash, targetSpeed, 0.15f, Time.deltaTime);
     }
 }

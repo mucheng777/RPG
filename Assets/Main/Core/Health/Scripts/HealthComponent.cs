@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// 生命值数据管理组件（玩家/敌人通用基础组件）。
 /// 同时实现两个职责分离的接口：
-///   IHealthSystem —— 对外只读状态 + 事件 + 治疗（UI/技能系统使用）
+///   IHealthSystem —— 查血 + 听血条变化 + 加血（UI/技能系统使用）
 ///   IDamageable   —— 受伤入口（攻击系统使用）
 ///
 /// 设计要点：
@@ -15,7 +15,7 @@ using UnityEngine;
 ///   4. 开闭原则：ModifyIncomingDamage / HandleDeath 为 protected virtual，
 ///      子类（PlayerHealth 无敌帧、EnemyHealth 死亡动画、护盾组件）直接扩展，不改本类。
 /// </summary>
-public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable
+public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继承了一个类，实现了两个接口
 {
     [SerializeField] protected HealthProfile profile;
 
@@ -35,9 +35,14 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable
 
     public event Action<float, float> OnHealthChanged;
     public event Action OnDied;
+    // ==================== IHealthSystem ====================
 
-    // ==================== IDamageable ====================
+    // ==================== IDamageable ======================
     public event Action<DamageInfo> OnDamaged;
+    // ==================== IDamageable ======================
+
+
+
 
     void Awake()
     {
@@ -51,10 +56,9 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable
         OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
     }
 
-    // ==================== 受伤管线 ====================
+    // ==================== 受伤管线：受伤唯一入口 ====================
 
     /// <summary>
-    /// 唯一受伤入口。调用链：
     /// 合法性校验 → 死亡锁 → 伤害修正(护甲/护盾) → 钳制扣血 → 事件通知 → 死亡判定
     /// </summary>
     public virtual void TakeDamage(DamageInfo info)

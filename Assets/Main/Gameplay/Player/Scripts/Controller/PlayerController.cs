@@ -43,9 +43,6 @@ public class PlayerController : MonoBehaviour
         Vector2 move = (_combat != null && _combat.IsAttacking) ? Vector2.zero : input.Player.Move.ReadValue<Vector2>();
         _locomotion.SetMoveInput(move);
 
-        float sprint = input.Player.Sprint.ReadValue<float>();
-        _locomotion.SetSprint(sprint > 0.5f);
-
         _locomotion.UpdateLocomotion();
         _animator.UpdateAnimParams();
 

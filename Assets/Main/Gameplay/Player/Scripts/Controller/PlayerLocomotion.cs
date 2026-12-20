@@ -12,15 +12,13 @@ public class PlayerLocomotion : MonoBehaviour
     private Transform _cameraTransform;
 
     [Header("移动")]
-    public float walkSpeed = 4f;
-    public float sprintSpeed = 6f;
+    [Tooltip("移动速度（只有一个档位：跑）")]
+    public float moveSpeed = 6f;
     public float rotationSmoothTime = 0.15f;
     public float gravity = -9.81f;
 
     private Vector2 _moveInput;
-    private bool _isSprinting;
 
-    private float _currentMaxSpeed;
     private float _targetRot;
     private float _rotationVelocity;
     private float _verticalVelocity;
@@ -39,19 +37,15 @@ public class PlayerLocomotion : MonoBehaviour
     }
 
     public void SetMoveInput(Vector2 input) => _moveInput = input;
-    public void SetSprint(bool value) => _isSprinting = value;
 
     public bool IsMoving => _moveInput != Vector2.zero;
-    public bool IsSprinting => _isSprinting;
-    public float WalkSpeed => walkSpeed;
-    public float SprintSpeed => sprintSpeed;
+    public float MoveSpeed => moveSpeed;
 
     public void UpdateLocomotion()
     {
         CacheCameraYaw();
         GroundCheck();
         ApplyGravity();
-        UpdateTargetSpeed();
 
         Vector3 finalMove = Vector3.zero;
 
@@ -78,16 +72,11 @@ public class PlayerLocomotion : MonoBehaviour
             _cachedCameraYaw = transform.eulerAngles.y;
     }
 
-    private void UpdateTargetSpeed()
-    {
-        _currentMaxSpeed = _isSprinting ? sprintSpeed : walkSpeed;
-    }
-
     private Vector3 GetHorizontalMove()
     {
         Vector3 inputDir = new Vector3(_moveInput.x, 0f, _moveInput.y).normalized;
         Vector3 moveDir = Quaternion.Euler(0f, _cachedCameraYaw, 0f) * inputDir;
-        return moveDir * _currentMaxSpeed;
+        return moveDir * moveSpeed;
     }
 
     void Rotate()

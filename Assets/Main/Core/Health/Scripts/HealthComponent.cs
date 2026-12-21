@@ -19,15 +19,15 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继�
 {
     [SerializeField] protected HealthProfile profile;
 
-    [Header("防御")]
+    [Header("防御")]//给一个标题，归类用的
     [Tooltip("护甲值：100 点 = 50% 减伤（边际递减公式）。以后可被装备/buff 动态修改。")]
     [Min(0f)]
     [SerializeField] protected float armor;
 
-    protected float _currentHealth;
+    protected float _currentHealth; //封装成外面只有通过TakeDamage这道门才能走，但是如果是重置血条可以直接改，因为protected本来就可以让子类直接访问和修改
     protected bool _isAlive = true;
 
-    // ==================== IHealthSystem ====================
+    // ==================== 兑现IHealthSystem ====================
     public float MaxHealth => profile != null ? profile.maxHealth : 100f;
     public float CurrentHealth => _currentHealth;
     public bool IsAlive => _isAlive;
@@ -37,31 +37,11 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继�
     public event Action OnDied;
     // ==================== IHealthSystem ====================
 
-    // ==================== IDamageable ======================
+    // ==================== 兑现IDamageable ======================
     public event Action<DamageInfo> OnDamaged;
-    // ==================== IDamageable ======================
 
-
-
-
-    void Awake()
-    {
-        _currentHealth = MaxHealth;
-    }
-
-    void Start()
-    {
-        // 显式初始化协议：所有 Awake 完成后再广播初始值，
-        // 此时 UI 的 OnEnable 订阅必然已完成，消除两者 Start 先后顺序的不确定性。
-        OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
-    }
-
-    // ==================== 受伤管线：受伤唯一入口 ====================
-
-    /// <summary>
-    /// 合法性校验 → 死亡锁 → 伤害修正(护甲/护盾) → 钳制扣血 → 事件通知 → 死亡判定
-    /// </summary>
-    public virtual void TakeDamage(DamageInfo info)
+    //受伤唯一入口
+    public virtual void TakeDamage(DamageInfo info)//DamageInfo是结构体，值类型
     {
         // 边界条件 1：数值合法性（NaN/负数/0 直接拒绝）
         if (!DamageCalculator.IsValidDamage(info.Amount))
@@ -82,7 +62,7 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继�
         // 修正后伤害为 0（如护盾完全抵消）→ 不扣血、不触发受击事件
         if (finalDamage <= 0f) return;
 
-        _currentHealth = Mathf.Max(0f, _currentHealth - finalDamage);
+        _currentHealth = Mathf.Max(0f, _currentHealth - finalDamage);//这里是掉血逻辑，通过TakeDamage这道门来这掉血，这里卡到了0，扣不成负数
 
         OnDamaged?.Invoke(info);
         OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
@@ -94,6 +74,22 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继�
             HandleDeath();
         }
     }
+    // ==================== IDamageable ======================
+
+
+    void Awake()
+    {
+        _currentHealth = MaxHealth;
+    }
+
+    void Start()
+    {
+        // 显式初始化协议：所有 Awake 完成后再广播初始值，
+        // 此时 UI 的 OnEnable 订阅必然已完成，消除两者 Start 先后顺序的不确定性。
+        OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
+    }
+
+
 
     /// <summary>
     /// 承伤修正钩子（模板方法模式）。

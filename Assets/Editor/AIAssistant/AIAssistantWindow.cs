@@ -27,30 +27,44 @@ namespace LocalAIAssistant
         private const string PrefCtxSelection = "LocalAIAssistant.ctxSelection";
         private const string PrefCtxHierarchy = "LocalAIAssistant.ctxHierarchy";
         private const string PrefCtxConsole = "LocalAIAssistant.ctxConsole";
+        private const string PrefMaxToolRounds = "LocalAIAssistant.maxToolRounds";
 
-        /// <summary>默认人设：规定两种输出格式，模型才不会乱答</summary>
+        /// <summary>本轮问答最多允许多少次工具往返（0 = 关掉工具循环）</summary>
+        private int _maxToolRounds = 4;
+
+        /// <summary>一轮问答最多累计这么多字符（估算 token，防止上下文越滚越贵）</summary>
+        private const int MaxRoundChars = 40000;
+
+        /// <summary>默认人设：规定澄清规则和两种输出格式，模型才不会乱猜</summary>
         private const string DefaultPrompt =
 @"你是一名资深 Unity 客户端开发，回答用中文，代码用 C#，注释用中文，只给必要代码。
 
+规则零（先查，再问，最后才动手）：
+- 坐标未知、物体名不确定是否存在或有重名、一句话有两种以上合理解释时：
+  先按下面的工具说明查场景；查完还有歧义，就【只输出文字提问】，不要输出 json，也不要输出代码。
+- 指令要改动或删除场景里已有的结构时，直接提问，不要猜。
+- 提问一次最多两条，并给出一个默认方案，用户回「按默认」就能继续。
+- 纯新建、纯改名、纯启用或禁用、坐标已明确给出的，直接给 json，不要多问。
+
 规则一：当用户要求【操作场景 / 搭场景 / 改物体】时，
 只输出一个 json 代码块，不要输出任何解释文字，格式为 {""actions"":[...]}。
-可用指令：
-1) create_primitive 字段 type(Cube/Sphere/Cylinder/Plane/Capsule/Quad) name pos{x,y,z} rot{x,y,z} scale{x,y,z} parent
-2) create_empty     字段 name pos parent
-3) set_transform    字段 target pos rot scale（只写要改的项）
-4) add_component    字段 target component(类名，如 Rigidbody、BoxCollider)
-5) rename           字段 target name
-6) activate / deactivate  字段 target
-7) delete           字段 target
-8) select           字段 target
-坐标用场景真实数值，父物体名字必须是同批指令里创建过的或场景里已存在的。
+每条指令必须有 op 字段，值只能是下面列出的英文指令名之一：
+1) create_primitive  type(Cube/Sphere/Cylinder/Plane/Capsule/Quad) name pos{x,y,z} rot{x,y,z} scale{x,y,z} parent
+2) create_empty      name pos parent
+3) set_transform     target pos rot scale（只写要改的项）
+4) add_component     target component(类名，如 Rigidbody、BoxCollider)
+5) rename            target name
+6) activate / deactivate  target
+7) delete            target
+8) select            target
+坐标用场景清单里的真实数值自己算，父物体名字必须是同批指令里创建过的或场景里已存在的。
 
 规则二：当用户要求【写脚本 / 讲原理】时正常回答，
 需要给脚本时用一个 csharp 代码块，一个类一个文件，不要引入第三方库。";
 
         private class Entry
         {
-            public string role;    // user / assistant
+            public string role;    // user / assistant / tool（tool 只用于显示工具调用记录）
             public string content;
         }
 
@@ -74,6 +88,10 @@ namespace LocalAIAssistant
         private List<AIAction> _pendingActions = new List<AIAction>();
         private List<string> _pendingCode = new List<string>();
 
+        /// <summary>本轮问答的消息链（含工具往返结果），工具循环就靠它滚下去</summary>
+        private List<ChatMessage> _round;
+        private int _toolRounds;
+
         [MenuItem("Tools/AI 助手 %#a")]
         public static void Open()
         {
@@ -93,6 +111,7 @@ namespace LocalAIAssistant
             _ctxSelection = EditorPrefs.GetBool(PrefCtxSelection, true);
             _ctxHierarchy = EditorPrefs.GetBool(PrefCtxHierarchy, true);
             _ctxConsole = EditorPrefs.GetBool(PrefCtxConsole, true);
+            _maxToolRounds = EditorPrefs.GetInt(PrefMaxToolRounds, 4);
 
             Application.logMessageReceived += OnLogReceived;
         }
@@ -121,6 +140,7 @@ namespace LocalAIAssistant
             EditorPrefs.SetBool(PrefCtxSelection, _ctxSelection);
             EditorPrefs.SetBool(PrefCtxHierarchy, _ctxHierarchy);
             EditorPrefs.SetBool(PrefCtxConsole, _ctxConsole);
+            EditorPrefs.SetInt(PrefMaxToolRounds, _maxToolRounds);
         }
 
         // ==================== 界面 ====================
@@ -160,14 +180,28 @@ namespace LocalAIAssistant
             using (new EditorGUILayout.HorizontalScope())
             {
                 _ctxSelection = EditorGUILayout.ToggleLeft("带选中物体", _ctxSelection, GUILayout.Width(110));
-                _ctxHierarchy = EditorGUILayout.ToggleLeft("带场景根节点", _ctxHierarchy, GUILayout.Width(130));
+                _ctxHierarchy = EditorGUILayout.ToggleLeft("带场景物体坐标", _ctxHierarchy, GUILayout.Width(130));
                 _ctxConsole = EditorGUILayout.ToggleLeft("带 Console 报错", _ctxConsole, GUILayout.Width(140));
             }
 
-            if (GUILayout.Button("保存配置"))
+            // 工具循环轮数：0 = 关闭（不注入工具说明书，省 token）
+            _maxToolRounds = EditorGUILayout.IntSlider(
+                new GUIContent("工具循环上限", "模型可以「查场景 → 看结果 → 再查」的往返次数。0 表示关闭。每多一轮就多一次请求费用。"),
+                _maxToolRounds, 0, 8);
+
+            using (new EditorGUILayout.HorizontalScope())
             {
-                SavePrefs();
-                _status = "配置已保存。";
+                if (GUILayout.Button("保存配置"))
+                {
+                    SavePrefs();
+                    _status = "配置已保存。";
+                }
+                if (GUILayout.Button("恢复默认人设", GUILayout.Width(110)))
+                {
+                    _systemPrompt = DefaultPrompt;
+                    EditorPrefs.SetString(PrefPrompt, _systemPrompt);
+                    _status = "人设已恢复默认，含「拿不准先问」规则。";
+                }
             }
 
             EditorGUILayout.EndVertical();
@@ -189,6 +223,7 @@ namespace LocalAIAssistant
             EditorGUILayout.HelpBox(
                 "想让 AI 搭场景就说：「在当前场景里用 Cube 搭 5 根石柱围一圈，半径 6，每根高 4」。\n" +
                 "想让它写脚本就说：「写一个按 E 键开门、门旋转 90 度的脚本」。\n" +
+                "工具循环开着时，它会先查场景真实坐标再动手（日志里显示为「工具」）。\n" +
                 "场景指令执行前可以预览，执行后按一次 Ctrl+Z 可整批撤销。",
                 MessageType.Info);
             EditorGUILayout.EndVertical();
@@ -210,7 +245,8 @@ namespace LocalAIAssistant
             foreach (var entry in _chat)
             {
                 bool isUser = entry.role == "user";
-                EditorGUILayout.LabelField(isUser ? "我" : "AI", EditorStyles.boldLabel);
+                string label = isUser ? "我" : entry.role == "tool" ? "工具" : "AI";
+                EditorGUILayout.LabelField(label, EditorStyles.boldLabel);
 
                 float h = EditorStyles.wordWrappedLabel.CalcHeight(new GUIContent(entry.content), width);
                 EditorGUILayout.SelectableLabel(entry.content, EditorStyles.wordWrappedLabel, GUILayout.Height(h));
@@ -249,6 +285,8 @@ namespace LocalAIAssistant
                     _chat.Clear();
                     _pendingActions.Clear();
                     _pendingCode.Clear();
+                    _round = null;
+                    _toolRounds = 0;
                     _status = "";
                 }
             }
@@ -325,14 +363,43 @@ namespace LocalAIAssistant
             _status = "请求中…（模型有点慢，等一会儿）";
             _scrollToBottom = true;
 
-            var messages = new List<ChatMessage> { new ChatMessage("system", BuildSystemPrompt()) };
+            _round = new List<ChatMessage> { new ChatMessage("system", BuildSystemPrompt()) };
 
-            // 只带最近 8 条，避免上下文过长导致费用暴涨或超限
+            // 只带最近 8 条历史，避免上下文过长导致费用暴涨或超限。
+            // 工具调用记录只给眼睛看，不回灌给模型（结果已经在 _round 里了）。
             int start = Mathf.Max(0, _chat.Count - 8);
             for (int i = start; i < _chat.Count; i++)
-                messages.Add(new ChatMessage(_chat[i].role, _chat[i].content));
+            {
+                if (_chat[i].role == "tool") continue;
+                _round.Add(new ChatMessage(_chat[i].role, _chat[i].content));
+            }
 
-            AIClient.Send(_baseUrl, _apiKey, _model, messages, OnReply, OnFail);
+            _toolRounds = 0;
+            RequestOnce();
+        }
+
+        /// <summary>发一次请求。工具循环就是靠它一轮一轮接着发。</summary>
+        private void RequestOnce()
+        {
+            if (this == null || _round == null) return;
+
+            // 保险：整轮上下文太长就停手，不让它滚成天价账单
+            if (RoundChars() > MaxRoundChars)
+            {
+                _status = $"!本轮上下文估算已超过 {MaxRoundChars} 字符，为防止费用失控已停止工具调用。把问题拆小一点再问。";
+                Repaint();
+                return;
+            }
+
+            AIClient.Send(_baseUrl, _apiKey, _model, _round, OnReply, OnFail);
+        }
+
+        private int RoundChars()
+        {
+            int n = 0;
+            foreach (var m in _round)
+                if (m != null && m.content != null) n += m.content.Length;
+            return n;
         }
 
         private void OnReply(string reply)
@@ -341,6 +408,41 @@ namespace LocalAIAssistant
 
             _chat.Add(new Entry { role = "assistant", content = reply });
             _scrollToBottom = true;
+
+            // 先看它是不是在要工具：是就查完再问一轮，不是才解析 actions / 代码
+            ToolRequest call;
+            if (_round != null && AITools.TryParse(reply, out call))
+            {
+                if (_toolRounds < _maxToolRounds)
+                {
+                    _toolRounds++;
+                    string result = AITools.Run(call, _recentLogs);
+                    _chat.Add(new Entry
+                    {
+                        role = "tool",
+                        content = $"[第 {_toolRounds} 轮] {AITools.Describe(call)} →\n{result}"
+                    });
+
+                    // 回灌：它那句话 + 工具结果，都塞进消息链，下一轮它才看得见
+                    _round.Add(new ChatMessage("assistant", reply));
+                    _round.Add(new ChatMessage("user", "（插件自动返回的工具结果，不是用户说的）\n" + result));
+
+                    _status = $"第 {_toolRounds}/{_maxToolRounds} 轮工具查询：{AITools.Describe(call)}";
+                    _scrollToBottom = true;
+                    Repaint();
+                    RequestOnce();
+                    return;
+                }
+
+                // 到上限了：不再查，但下面仍然按 actions 解析，它可能已经给了可执行指令
+                _chat.Add(new Entry
+                {
+                    role = "tool",
+                    content = _maxToolRounds > 0
+                        ? $"[工具循环已达上限 {_maxToolRounds} 轮，停止继续查询]"
+                        : "[工具循环已关闭（上限为 0）]"
+                });
+            }
 
             _pendingCode = ExtractBlocks(reply, "csharp");
             _pendingCode.AddRange(ExtractBlocks(reply, "cs"));
@@ -360,6 +462,8 @@ namespace LocalAIAssistant
                 _status = "!模型给的 JSON 字段对不上（解析出 0 条），原文已打印到 Console，复制给我看。";
             else if (_pendingCode.Count > 0)
                 _status = "已解析到 C# 代码，点「写入脚本」存成文件后再回 Unity 编译。";
+            else if (_toolRounds >= _maxToolRounds && _maxToolRounds > 0)
+                _status = "工具轮数已用完，这一轮没有可执行指令。把问题说得更具体一点再问。";
             else
                 _status = "";
 
@@ -383,6 +487,7 @@ namespace LocalAIAssistant
             var sb = new StringBuilder(_systemPrompt);
 
             sb.AppendLine();
+            if (_maxToolRounds > 0) sb.AppendLine(AITools.Spec);
             sb.AppendLine($"Unity 版本：{Application.unityVersion}；当前场景：{SceneManager.GetActiveScene().name}");
 
             if (_ctxSelection)
@@ -402,8 +507,7 @@ namespace LocalAIAssistant
 
             if (_ctxHierarchy)
             {
-                var roots = AIActionExecutor.RootNames();
-                sb.AppendLine("场景根节点：" + (roots.Count > 0 ? string.Join("、", roots) : "（空）"));
+                AppendSceneObjects(sb);
             }
 
             if (_ctxConsole && _recentLogs.Count > 0)
@@ -413,6 +517,36 @@ namespace LocalAIAssistant
             }
 
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// 列出场景物体的名字和世界坐标。模型只有拿到真实数值，
+        /// 「放在雕像旁边」这种相对位置才不会瞎猜。
+        /// 超过上限就截断，避免 prompt 太长把费用和延迟拉满。
+        /// </summary>
+        private static void AppendSceneObjects(StringBuilder sb)
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid()) return;
+
+            const int max = 80;
+            int count = 0;
+
+            sb.AppendLine("场景物体（名字 世界坐标）：");
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (count >= max)
+                    {
+                        sb.AppendLine($"- ……还有更多未列出（上限 {max} 个）");
+                        return;
+                    }
+                    Vector3 p = t.position;
+                    sb.AppendLine($"- {t.name} ({p.x:0.##}, {p.y:0.##}, {p.z:0.##})");
+                    count++;
+                }
+            }
         }
 
         private static string GetPath(GameObject go)
@@ -467,13 +601,19 @@ namespace LocalAIAssistant
 
         /// <summary>
         /// 找场景指令 JSON：优先取 ```json 块；模型不听话直接吐裸 JSON 时兜底截取。
+        /// 工具请求的 json 块要排除掉，否则会被误当成 actions 报「字段对不上」。
         /// </summary>
         private static string ExtractJson(string text)
         {
             if (string.IsNullOrEmpty(text)) return null;
 
-            var blocks = ExtractBlocks(text, "json");
-            if (blocks.Count > 0) return blocks[0];
+            foreach (var b in ExtractBlocks(text, "json"))
+            {
+                bool isToolCall = b.IndexOf("\"tool\"", StringComparison.Ordinal) >= 0
+                               && b.IndexOf("\"op\"", StringComparison.Ordinal) < 0
+                               && b.IndexOf("\"actions\"", StringComparison.Ordinal) < 0;
+                if (!isToolCall) return b;
+            }
 
             string trimmed = text.Trim();
             if (trimmed.StartsWith("[", StringComparison.Ordinal) && trimmed.IndexOf("\"op\"", StringComparison.Ordinal) >= 0)

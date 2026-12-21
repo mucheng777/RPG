@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace LocalAIAssistant
 {
@@ -303,7 +302,7 @@ namespace LocalAIAssistant
         /// 按名字找场景物体（包含未激活的）。
         /// 不用 GameObject.Find：它找不到隐藏物体，而搭场景时隐藏节点很常见。
         /// </summary>
-        private static GameObject FindTarget(string name)
+        internal static GameObject FindTarget(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
 
@@ -342,15 +341,18 @@ namespace LocalAIAssistant
             return null;
         }
 
-        /// <summary>当前场景所有根节点名字（给面板做预览用）</summary>
-        public static List<string> RootNames()
+        /// <summary>物体的层级路径，如 Environment/Camp/Tent</summary>
+        internal static string PathOf(GameObject go)
         {
-            var list = new List<string>();
-            var scene = SceneManager.GetActiveScene();
-            if (!scene.IsValid()) return list;
-            foreach (var go in scene.GetRootGameObjects())
-                if (go != null) list.Add(go.name);
-            return list;
+            if (go == null) return "";
+            var sb = new StringBuilder(go.name);
+            var t = go.transform.parent;
+            while (t != null)
+            {
+                sb.Insert(0, t.name + "/");
+                t = t.parent;
+            }
+            return sb.ToString();
         }
     }
 }

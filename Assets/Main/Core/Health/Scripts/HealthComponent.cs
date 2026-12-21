@@ -15,6 +15,7 @@ using UnityEngine;
 ///   4. 开闭原则：ModifyIncomingDamage / HandleDeath 为 protected virtual，
 ///      子类（PlayerHealth 无敌帧、EnemyHealth 死亡动画、护盾组件）直接扩展，不改本类。
 /// </summary>
+//尽管HealthComponent在哪里也没挂载，但是他的子类挂载上了，子类有父类的所有东西，所以就成了父类已挂载
 public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继承了一个类，实现了两个接口
 {
     [SerializeField] protected HealthProfile profile;
@@ -32,10 +33,17 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继�
     public float CurrentHealth => _currentHealth;
     public bool IsAlive => _isAlive;
     public float Armor => Mathf.Max(0f, armor);
-
+    
+    //声明委托变量
     public event Action<float, float> OnHealthChanged;
+    //观察者模式   声明 → 订阅 → 调用
+    //①委托声明和触发：委托在父类 HealthComponent 声明、由父类在扣血时 ?.Invoke 触发；
+    //②订阅：表现层 HealthBarUI 用 += 订阅自己的刷新方法。数据方只喊不听，订阅方只听不改，两边解耦——这就是观察者模式。
+
     public event Action OnDied;
     // ==================== IHealthSystem ====================
+
+
 
     // ==================== 兑现IDamageable ======================
     public event Action<DamageInfo> OnDamaged;
@@ -65,7 +73,7 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继�
         _currentHealth = Mathf.Max(0f, _currentHealth - finalDamage);//这里是掉血逻辑，通过TakeDamage这道门来这掉血，这里卡到了0，扣不成负数
 
         OnDamaged?.Invoke(info);
-        OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
+        OnHealthChanged?.Invoke(_currentHealth, MaxHealth);//触发，调用存到委托里面的所有方法，这个是c#的委托里面的Invoke和unity的管时间Invoke区分开
 
         if (_currentHealth <= 0f)
         {
@@ -75,6 +83,7 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继�
         }
     }
     // ==================== IDamageable ======================
+
 
 
     void Awake()
@@ -122,13 +131,10 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继�
     /// </summary>
     protected void NotifyHealthChanged() => OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
 
-    /// <summary>
-    /// 死亡处理钩子。默认按 Profile 延迟销毁；
-    /// 子类可 override 为播放死亡动画、掉落、通知 AI 状态机等。
-    /// </summary>
-    protected virtual void HandleDeath()
+    //默认死亡处理，角色死亡之后，过一段时间吧物体销毁掉
+    protected virtual void HandleDeath()//virtual虚方法，子类可以重写
     {
-        if (profile != null && profile.destroyDelay > 0f)
+        if (profile != null && profile.destroyDelay > 0f)//profile != null：profile是外部拖进来的数据资产，如果忘了拖的话直接写profile.destroyDelay会报错
             Destroy(gameObject, profile.destroyDelay);
     }
 }

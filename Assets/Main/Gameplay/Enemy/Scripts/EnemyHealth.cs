@@ -22,17 +22,18 @@ public class EnemyHealth : HealthComponent, IPoolable
     [SerializeField] private bool playHurtAnimation = true;
 
     /// <summary>
-    /// 死亡接管：不再销毁对象，而是延迟归还进池。
-    /// 只认 IPoolable + PoolManager，不认识"敌人"以外的任何业务。
-    /// 延迟复用父类配置项 destroyDelay，语义从"延迟销毁"变为"延迟回收"，默认值无需调整。
+    /// 敌人死了，不 Destroy 扔掉，而是过一会儿放回对象池
+    /// 这段代码只跟对象池打交道，不管血量、不管掉落、不管 AI——它只管把物体还回去
+    /// 延迟时间用父类的destroyDelay，只是从"延迟销毁"变为"延迟回收"，默认值不用调整。
+    /// 如果不喊base，就不会去调用父类的代码，完全替换父类HandleDeath，，base是基类调用
     /// </summary>
-    protected override void HandleDeath()
+    protected override void HandleDeath()//重写了父类HealthComponent的HandleDeath
     {
-        // TODO(死亡动画): 播放死亡动画，动画结束后再回收（把下面的延迟替换为动画事件回调）。
         if (profile != null && profile.destroyDelay > 0f)
-            Invoke(nameof(ReturnToPool), profile.destroyDelay);
+            //nameof(函数) 生成函数名字符串、拼错能编译期发现。Invoke("函数名", 秒)是Unity的MonoBehaviour方法
+            Invoke(nameof(ReturnToPool), profile.destroyDelay);//Invoke是延迟调用定时器，和c#的委托触发的区分开
         else
-            ReturnToPool();
+            ReturnToPool();//没配延迟就立刻回池，不会再躺一会
     }
 
     private void ReturnToPool()

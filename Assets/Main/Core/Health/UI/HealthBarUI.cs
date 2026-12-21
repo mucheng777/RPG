@@ -61,7 +61,7 @@ public class HealthBarUI : MonoBehaviour
     void OnEnable()
     {
         if (_health == null) return;
-        _health.OnHealthChanged += OnHealthChanged;
+        _health.OnHealthChanged += OnHealthChanged;//订阅，往委托里面塞方法，血条把自己的刷新方法挂上去
         _health.OnDied += HideBar;
     }
 

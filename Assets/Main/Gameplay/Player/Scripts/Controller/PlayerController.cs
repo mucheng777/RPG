@@ -7,6 +7,7 @@ public class PlayerController : MonoBehaviour
     public PlayerLocomotion _locomotion;
     public PlayerAnimator _animator;
     public PlayerCombat _combat;
+    public PlayerDash _dash;
 
     //引用PlayerControls类，也就是输入系统
     private PlayerControls input;
@@ -24,6 +25,7 @@ public class PlayerController : MonoBehaviour
         _locomotion = GetComponent<PlayerLocomotion>();
         _animator = GetComponent<PlayerAnimator>();
         _combat = GetComponent<PlayerCombat>();
+        _dash = GetComponent<PlayerDash>();
         input = new PlayerControls();
     }
 
@@ -39,16 +41,25 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        // 攻击期间锁定移动输入，避免 ProcessStopAnimationLock 自动解锁
-        Vector2 move = (_combat != null && _combat.IsAttacking) ? Vector2.zero : input.Player.Move.ReadValue<Vector2>();
+        bool attacking = _combat != null && _combat.IsAttacking;
+
+        // 1. 冲刺输入：攻击期间不能冲
+        if (!attacking && input.Player.Sprint.WasPressedThisFrame() && !IsPointerOverUI())
+            _dash?.TryDash();
+        _dash?.UpdateDash();
+
+        bool dashing = _dash != null && _dash.IsDashing;
+
+        // 2. 移动：攻击/冲刺期间归零，位移交给 Root Motion
+        Vector2 move = (attacking || dashing) ? Vector2.zero : input.Player.Move.ReadValue<Vector2>();
         _locomotion.SetMoveInput(move);
 
         _locomotion.UpdateLocomotion();
         _animator.UpdateAnimParams();
 
-        // 攻击输入与连击更新
+        // 3. 攻击输入：冲刺期间不能打
         // 指针停在 UI 上时（点"开始游戏"、关闭背包等）不算攻击，否则点击按钮会顺带挥刀
-        if (input.Player.Fire.WasPressedThisFrame() && !IsPointerOverUI())
+        if (!dashing && input.Player.Fire.WasPressedThisFrame() && !IsPointerOverUI())
             _combat?.TryAttack();
         _combat?.UpdateAttack();
     }

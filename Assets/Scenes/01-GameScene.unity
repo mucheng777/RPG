@@ -10321,6 +10321,7 @@ GameObject:
   - component: {fileID: 2108785374}
   - component: {fileID: 2108785375}
   - component: {fileID: 2108785376}
+  - component: {fileID: 2108785378}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -10419,6 +10420,7 @@ MonoBehaviour:
   _locomotion: {fileID: 2108785366}
   _animator: {fileID: 2108785363}
   _combat: {fileID: 2108785364}
+  _dash: {fileID: 0}
 --- !u!114 &2108785366
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10556,6 +10558,20 @@ MonoBehaviour:
   invincibleDuration: 0.5
   reviveInvincibility: 1.5
   hurtCue: {fileID: 11400000, guid: 13dc800dc3e542c4397e197a621c41da, type: 2}
+--- !u!114 &2108785378
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2108785356}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df8cdfcac88c94c47817852dd3925ebb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  dashDuration: 0.55
+  cooldown: 0.4
 --- !u!1 &2113102114
 GameObject:
   m_ObjectHideFlags: 0

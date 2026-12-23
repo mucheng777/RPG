@@ -30,11 +30,12 @@ public class RootMotionController : MonoBehaviour
 
     void OnAnimatorMove()
     {
-        // 只有攻击类状态吃动画位移；其余状态直接丢弃 = 位移归代码
+        // 只有攻击/冲刺类状态吃动画位移；其余状态直接丢弃 = 位移归代码
         AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(attackLayerIndex);
-        bool isAttack = state.IsName("Attack1") || state.IsName("Attack2")
-                     || state.IsName("Attack3") || state.IsName("Attack4");
-        if (!isAttack) return;
+        bool useRootMotion = state.IsName("Attack1") || state.IsName("Attack2")
+                          || state.IsName("Attack3") || state.IsName("Attack4")
+                          || state.IsName("Dash");
+        if (!useRootMotion) return;
 
         Vector3 delta = _animator.deltaPosition;
         if (_controller != null)

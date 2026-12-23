@@ -10777,6 +10777,7 @@ MonoBehaviour:
   fillLerpSpeed: 10
   ghostDelay: 0.45
   ghostLerpSpeed: 3
+  controlVisibility: 1
 --- !u!224 &3074579052118010329
 RectTransform:
   m_ObjectHideFlags: 0
@@ -10827,7 +10828,7 @@ GameObject:
   - component: {fileID: 7020013800823626825}
   - component: {fileID: 2457913512972105366}
   m_Layer: 6
-  m_Name: HealthBarCanvas
+  m_Name: HealthBar
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10915,6 +10916,7 @@ SceneRoots:
   - {fileID: 1586987554}
   - {fileID: 361962573}
   - {fileID: 245689668}
+  - {fileID: 1823308279}
   - {fileID: 1550008231}
   - {fileID: 905338001}
   - {fileID: 723570390}
@@ -10924,4 +10926,3 @@ SceneRoots:
   - {fileID: 1934020197}
   - {fileID: 1658132755}
   - {fileID: 337068401}
-  - {fileID: 1823308279}

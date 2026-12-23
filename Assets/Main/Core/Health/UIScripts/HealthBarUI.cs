@@ -38,6 +38,12 @@ public class HealthBarUI : MonoBehaviour
     [Tooltip("残影追赶速度（明显慢于前景条）")]
     [SerializeField] private float ghostLerpSpeed = 3f;
 
+    [Tooltip("由本脚本控制显隐（死亡隐藏/复活显示）。挂 EnemyHealthBar 时会被自动关闭，避免两个脚本抢 CanvasGroup.alpha")]
+    [SerializeField] private bool controlVisibility = true;
+
+    /// <summary>显隐控制开关，EnemyHealthBar 会把它关掉，只留自己一个 alpha 控制者</summary>
+    public bool ControlVisibility { get => controlVisibility; set => controlVisibility = value; }
+
     private IHealthSystem _health;
     private CanvasGroup _canvasGroup;
 
@@ -141,6 +147,8 @@ public class HealthBarUI : MonoBehaviour
 
     private void HideBar()
     {
+        if (!controlVisibility) return;
+
         _hidden = true;
 
         // 用 CanvasGroup 隐藏而不是 SetActive：避免组件失活导致 Update/重订阅异常
@@ -159,6 +167,8 @@ public class HealthBarUI : MonoBehaviour
     /// <summary>重新显示血条（复活时由新的血量事件触发，见 OnHealthChanged）</summary>
     private void ShowBar()
     {
+        if (!controlVisibility) return;
+
         _hidden = false;
 
         if (_canvasGroup != null)

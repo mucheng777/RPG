@@ -35,8 +35,9 @@ public class HealthComponent : MonoBehaviour, IHealthSystem, IDamageable //继�
     public float Armor => Mathf.Max(0f, armor);
     
     //声明委托变量
+    //event是加在委托变量面前的锁，Action<>是C#的委托模版
     public event Action<float, float> OnHealthChanged;
-    //观察者模式   声明 → 订阅 → 调用
+    //观察者模式   声明 → 订阅 → 触发
     //①委托声明和触发：委托在父类 HealthComponent 声明、由父类在扣血时 ?.Invoke 触发；
     //②订阅：表现层 HealthBarUI 用 += 订阅自己的刷新方法。数据方只喊不听，订阅方只听不改，两边解耦——这就是观察者模式。
 

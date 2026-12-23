@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// UI 层总控（全局唯一）—— 所有 GamePanel 显隐的唯一仲裁者。
+/// 负责游戏流程面板（开始菜单 / 死亡 / 暂停）的互斥显隐——同一时间只显示一个，杜绝堆叠
 ///
 /// 工作方式（注册制 + 状态互斥）：
 ///   1. 面板在 OnEnable 时向本管理器注册（GamePanel 自动完成，无需手动拖引用）；
@@ -36,7 +36,7 @@ public class UIManager : MonoBehaviour
     }
 
     /// <summary>已注册面板（按 sortingPriority 降序维护）</summary>
-    private readonly List<GamePanel> _panels = new List<GamePanel>();
+    private readonly List<GamePanel> _panels = new List<GamePanel>(); //这个清单里装的类型是 GamePanel（抽象类）​，但实际放进去的是 MainMenuPanel、DeathPanel 这些子类。
 
     void OnEnable()
     {

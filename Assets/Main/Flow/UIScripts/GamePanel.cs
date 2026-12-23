@@ -23,7 +23,8 @@ using UnityEngine.UI;
 /// 过渡动画使用 Time.unscaledDeltaTime：暂停/死亡时 timeScale=0，普通 deltaTime 为 0 会卡住。
 /// </summary>
 [RequireComponent(typeof(RectTransform))]
-public abstract class GamePanel : MonoBehaviour
+public abstract class GamePanel : MonoBehaviour//抽象类 ，不能直接挂用，作为MainMenuPanel，DeathPanel，PausePanel的父类让他们继承
+//为啥用抽象类：把这类错误从"运行期报警告"提前到"编译期直接不让过
 {
     [Header("显隐")]
     [Tooltip("淡入淡出用的 CanvasGroup。留空会自动获取，没有则自动添加（无需手动拖）")]
@@ -39,7 +40,8 @@ public abstract class GamePanel : MonoBehaviour
     [Tooltip("背景图。当前用纯色占位；接入美术时在 Inspector 拖 Sprite 或运行时调 SetBackgroundSprite")]
     [SerializeField] private Image backgroundImage;
 
-    /// <summary>本面板在哪个游戏状态下显示（由子类重写，避免 Inspector 配错）</summary>
+    //这个没给默认值，必须得让子类override重写，用的是抽象类的话会让子类必须兑现，不兑现就直接在编译期报错
+    //GameState每个面板回答一个问题：「我该在哪个游戏状态下才显示？」
     public abstract GameState ShownState { get; }
 
     /// <summary>对外只读：当前是否处于显示状态</summary>
@@ -118,7 +120,6 @@ public abstract class GamePanel : MonoBehaviour
         }
     }
 
-    // ==================== 图片资源接入适配接口（占位 → 正式素材零改码） ====================
 
     /// <summary>
     /// 替换背景图（运行时换肤/主题切换用；编辑器里直接往 backgroundImage 拖 Sprite 亦可）。

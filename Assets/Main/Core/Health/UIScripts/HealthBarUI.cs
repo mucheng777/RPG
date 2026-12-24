@@ -78,6 +78,32 @@ public class HealthBarUI : MonoBehaviour
         _health.OnDied -= HideBar;
     }
 
+    /// <summary>
+    /// 运行时换绑数据源（新增，纯追加，不影响原有逻辑）。
+    /// 用在联机：玩家由网络动态生成，HUD 只能在本地玩家出现后再绑过来，
+    /// 没法像单机那样在 Inspector 里提前拖好。
+    /// </summary>
+    public void Bind(IHealthSystem source)
+    {
+        // 先退掉旧数据源的订阅，避免一个人身上挂两条血条的更新
+        if (_health != null)
+        {
+            _health.OnHealthChanged -= OnHealthChanged;
+            _health.OnDied -= HideBar;
+        }
+
+        _health = source;
+        _initialized = false; // 重新对齐一次，不播从 0 开始的错误动画
+
+        if (source == null || !isActiveAndEnabled) return;
+
+        source.OnHealthChanged += OnHealthChanged;
+        source.OnDied += HideBar;
+
+        // 立刻同步一次当前血量，否则要等下一次掉血血条才会动
+        OnHealthChanged(source.CurrentHealth, source.MaxHealth);
+    }
+
     /// <summary>事件回调：只更新"目标值"，真正的动画在 Update 里插值</summary>
     private void OnHealthChanged(float current, float max)
     {

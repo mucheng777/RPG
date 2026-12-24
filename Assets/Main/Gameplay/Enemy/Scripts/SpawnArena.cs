@@ -49,14 +49,44 @@ public class SpawnArena : MonoBehaviour
     private bool _playerInRange;
     private Coroutine _promptRoutine;
 
+    // 找玩家的节流：找不到就每 0.5 秒再试一次，找到后就不再查
+    private float _nextPlayerSearchTime;
+    private bool _warnedNoPlayer;
+
     void Start()
     {
-        var p = GameObject.FindGameObjectWithTag("Player");
-        if (p != null) _player = p.transform;
-        else Debug.LogWarning("[SpawnArena] 场景里找不到 Tag 为 Player 的物体。", this);
-
         SetColor(idleColor);
         HidePromptImmediate();
+        TryFindPlayer();
+    }
+
+    /// <summary>
+    /// 取玩家。单机时场景里一直有 Player，第一次就能拿到；
+    /// 联机时玩家是 NetworkManager 在 StartHost 之后才生成的，
+    /// 进场景那一刻还没有，所以要等它出现再拿，不能只在 Start 里查一次。
+    /// </summary>
+    private bool TryFindPlayer()
+    {
+        if (_player != null) return true;
+
+        // 节流，避免没玩家时每帧都做一次全场景查找
+        if (Time.unscaledTime < _nextPlayerSearchTime) return false;
+        _nextPlayerSearchTime = Time.unscaledTime + 0.5f;
+
+        var p = GameObject.FindGameObjectWithTag("Player");
+        if (p != null)
+        {
+            _player = p.transform;
+            return true;
+        }
+
+        // 只警告一次，避免刷屏
+        if (!_warnedNoPlayer)
+        {
+            _warnedNoPlayer = true;
+            Debug.LogWarning("[SpawnArena] 暂时找不到 Tag 为 Player 的物体，会继续等待。", this);
+        }
+        return false;
     }
 
     void Update()
@@ -95,7 +125,7 @@ public class SpawnArena : MonoBehaviour
 
     private bool IsPlayerInRange()
     {
-        if (_player == null) return false;
+        if (!TryFindPlayer()) return false;
         return (_player.position - transform.position).sqrMagnitude
                <= activateRadius * activateRadius;
     }

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 public class DeathPanel : GamePanel
 {
     [Header("按钮")]
-    [Tooltip("复活（原地满血 + 回到复活点）")]
+    [Tooltip("复活（在倒下的位置满血站起来）")]
     [SerializeField] private Button respawnButton;
 
     [Tooltip("重新开始（重载场景，彻底重置世界）")]

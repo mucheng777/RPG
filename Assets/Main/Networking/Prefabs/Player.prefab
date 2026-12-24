@@ -25,6 +25,8 @@ GameObject:
   - component: {fileID: 7330844486126563625}
   - component: {fileID: 6988572543957609385}
   - component: {fileID: -3240319830633112598}
+  - component: {fileID: 3395051797060981942}
+  - component: {fileID: -6279319894288666672}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -343,6 +345,41 @@ MonoBehaviour:
   rotationSensitivity: 0.01
   positionPrecision: 0.01
   scalePrecision: 0.01
+--- !u!114 &3395051797060981942
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704742865829655408}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f6f3bf89aa97405989c802ba270f815, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncMethod: 0
+  syncDirection: 1
+  syncMode: 0
+  syncInterval: 0
+  clientAuthority: 0
+  animator: {fileID: 5495966414783310055}
+--- !u!114 &-6279319894288666672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 704742865829655408}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a11cc9b004fbfec4aa5d98b13d955bf1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncMethod: 0
+  syncDirection: 0
+  syncMode: 0
+  syncInterval: 0
+  animator: {fileID: 5495966414783310055}
 --- !u!1 &5423978203022079768
 GameObject:
   m_ObjectHideFlags: 0

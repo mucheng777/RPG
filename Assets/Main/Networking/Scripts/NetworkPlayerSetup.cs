@@ -25,6 +25,14 @@ public class NetworkPlayerSetup : NetworkBehaviour
         Disable<PlayerDash>();           // 冲刺计时（新加的）
         Disable<AttackHitDetection>();   // 用本机动画进度判命中，普通攻击会误伤
 
+        // 位移只能由 NetworkTransform 决定。
+        // 光关脚本还不够：关掉 RootMotionController 后，Unity 会退回"内置应用 Root Motion"，
+        // 角色照样被动画拽着走，和同步过来的位置互相拉扯（表现就是抖动、滑步），
+        // 所以 applyRootMotion 必须一起关掉。
+        Disable<RootMotionController>();
+        var animator = GetComponent<Animator>();
+        if (animator != null) animator.applyRootMotion = false;
+
         // 生命周期桥会把"自己"注册进 GameManager，
         // 别人的角色注册进去后，本机死亡面板会认错人，所以直接删掉
         RemoveLifecycleBridge();

@@ -45,6 +45,15 @@ public class GameManager : MonoBehaviour
     /// <summary>状态切换事件（上一个状态, 当前状态）。UI 订阅它刷新，禁止每帧轮询。</summary>
     public event System.Action<GameState, GameState> OnStateChanged;
 
+    /// <summary>
+    /// 场景重载的接管入口（默认 null = 直接 SceneManager.LoadScene）。
+    /// 联机模块启动时把自己的实现挂进来，就能接管"重新开始 / 返回主菜单"的场景切换，
+    /// 流程层完全不需要认识网络库。
+    /// 用静态字段是因为场景重载后本组件会被重建，
+    /// 而挂上来的实现挂在跨场景存活的物体上，需要跨场景保留。
+    /// </summary>
+    public static System.Action<string> SceneReloadHandler;
+
     private GameState _state;
     private PlayerLifecycleBridge _player;
     private float _respawnTimer;
@@ -249,6 +258,13 @@ public class GameManager : MonoBehaviour
 
         // 传递重载后意图状态，供新场景 GameManager.Awake 消费
         _pendingStateAfterReload = stateAfterReload;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
+        string sceneName = SceneManager.GetActiveScene().name;
+
+        // 有联机模块接管就交给它。
+        // 直接 LoadScene 会让网络框架完全不知情：运行时生成的玩家跟着旧场景一起被销毁，
+        // 新场景里没人再生成一个 —— 表现就是"重新开始后角色没了，没法玩"。
+        if (SceneReloadHandler != null) SceneReloadHandler(sceneName);
+        else SceneManager.LoadScene(sceneName);
     }
 }

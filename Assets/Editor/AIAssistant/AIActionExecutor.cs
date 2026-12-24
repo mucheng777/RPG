@@ -69,8 +69,8 @@ namespace LocalAIAssistant
             if (text.StartsWith("[", StringComparison.Ordinal))
                 text = "{\"actions\":" + text + "}";
 
+            text = FlattenNestedActions(text);
             text = NormalizeVectors(text);
-
             try
             {
                 var wrapper = JsonUtility.FromJson<ActionWrapper>(text);
@@ -107,6 +107,75 @@ namespace LocalAIAssistant
             return Regex.Replace(json,
                 "\"(pos|position|rot|rotation|scale)\"\\s*:\\s*\\[\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*\\]",
                 "\"$1\":{\"x\":$2,\"y\":$3,\"z\":$4}");
+        }
+
+        /// <summary>
+        /// 模型爱把指令名当成 key 写成 {"create_empty":{"name":..,"pos":..}}，
+        /// 这种嵌套结构 JsonUtility 一个字段都读不出来（会解析成 0 条指令）。
+        /// 这里把它掰平成 {"op":"create_empty","name":..,"pos":..}，内层那对花括号一起去掉。
+        /// 平铺写法本身不含 "指令名":{ 这种形态，所以不会被误伤。
+        /// </summary>
+        private static string FlattenNestedActions(string text)
+        {
+            foreach (string op in KnownOps)
+            {
+                string key = "\"" + op + "\"";
+                int searchFrom = 0;
+
+                while (true)
+                {
+                    int keyAt = text.IndexOf(key, searchFrom, StringComparison.Ordinal);
+                    if (keyAt < 0) break;
+
+                    int afterKey = keyAt + key.Length;
+
+                    // key 后面必须紧跟冒号才算"指令名当 key"；
+                    // 否则可能是别的字段的值（比如 "name":"select"），跳过
+                    int i = afterKey;
+                    while (i < text.Length && char.IsWhiteSpace(text[i])) i++;
+                    if (i >= text.Length || text[i] != ':')
+                    {
+                        searchFrom = afterKey;
+                        continue;
+                    }
+
+                    i++;
+                    while (i < text.Length && char.IsWhiteSpace(text[i])) i++;
+                    if (i >= text.Length || text[i] != '{')
+                    {
+                        searchFrom = afterKey;
+                        continue;
+                    }
+
+                    int open = i;
+                    int close = FindMatchingBrace(text, open);
+                    if (close < 0) break;
+
+                    string inner = text.Substring(open + 1, close - open - 1).Trim();
+                    string replacement = "\"op\":" + key + (inner.Length > 0 ? "," + inner : "");
+
+                    text = text.Substring(0, keyAt) + replacement + text.Substring(close + 1);
+                    searchFrom = keyAt + replacement.Length;
+                }
+            }
+
+            return text;
+        }
+
+        /// <summary>从 openIndex 处的 '{' 找到与它配对的 '}' 下标，找不到返回 -1</summary>
+        private static int FindMatchingBrace(string s, int openIndex)
+        {
+            int depth = 0;
+            for (int i = openIndex; i < s.Length; i++)
+            {
+                if (s[i] == '{') depth++;
+                else if (s[i] == '}')
+                {
+                    depth--;
+                    if (depth == 0) return i;
+                }
+            }
+            return -1;
         }
 
         /// <summary>支持的指令名（与 Apply 的 switch 一一对应）</summary>
@@ -281,8 +350,17 @@ namespace LocalAIAssistant
             if (a.rot != null) go.transform.rotation = Quaternion.Euler(a.rot.ToVector3());
             else if (useDefaultWhenMissing) go.transform.rotation = Quaternion.identity;
 
-            if (a.scale != null) go.transform.localScale = a.scale.ToVector3();
+            // 注意：模型给出 "scale":{} 这种空对象时，JsonUtility 会解析成一个
+            // 非空但 x/y/z 全是 0 的对象，如果直接赋值，物体就被缩成看不见的一个点了。
+            // 缩放 0 对建场景没有任何意义（想隐藏应该用 deactivate），所以一律当成"没给"。
+            if (a.scale != null && !IsZeroScale(a.scale)) go.transform.localScale = a.scale.ToVector3();
             else if (useDefaultWhenMissing) go.transform.localScale = Vector3.one;
+        }
+
+        /// <summary>三个分量都是 0（或近似 0）的缩放</summary>
+        private static bool IsZeroScale(ActionVector3 v)
+        {
+            return Mathf.Abs(v.x) < 1e-5f && Mathf.Abs(v.y) < 1e-5f && Mathf.Abs(v.z) < 1e-5f;
         }
 
         private static void BindParent(GameObject go, string parentName)

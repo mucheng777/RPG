@@ -57,6 +57,8 @@ namespace LocalAIAssistant
 6) activate / deactivate  target
 7) delete            target
 8) select            target
+正确结构示例（指令名必须放在 op 的值里，绝对不要写成 {""create_empty"":{...}} 这种嵌套）：
+{""actions"":[{""op"":""create_empty"",""name"":""Group"",""pos"":{""x"":0,""y"":0,""z"":0},""parent"":""Environment""},{""op"":""create_primitive"",""type"":""Cube"",""name"":""Box"",""pos"":{""x"":0,""y"":0.5,""z"":0},""rot"":{""x"":0,""y"":0,""z"":0},""scale"":{""x"":1,""y"":1,""z"":1},""parent"":""Group""}]}
 坐标用场景清单里的真实数值自己算，父物体名字必须是同批指令里创建过的或场景里已存在的。
 
 规则二：当用户要求【写脚本 / 讲原理】时正常回答，

@@ -1,3 +1,12 @@
+# ========== 编辑器 / AI 工具配置（隐蔽） ==========
+.trae/
+.workbuddy/
+.vscode/
+.vs/
+.idea/
+*.DotSettings.user
+.vsconfig
+
 # ========== Unity 生成目录 ==========
 [Ll]ibrary/
 [Tt]emp/
@@ -7,6 +16,7 @@
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
 [Mm]emoryCaptures/
+[Rr]ecordings/
 
 # ========== IDE / 编辑器自动生成 ==========
 ExportedObj/
@@ -25,8 +35,9 @@ ExportedObj/
 *.mdb
 *.opendb
 *.VC.db
+*.stackdump
 
-# ========== Unity 生成的 meta ==========
+# ========== Unity 生成的 meta（仅限这几类，别全局忽略） ==========
 *.pidb.meta
 *.pdb.meta
 *.mdb.meta
@@ -42,6 +53,7 @@ ExportedObj/
 # ========== OS 垃圾 ==========
 .DS_Store
 Thumbs.db
+sysinfo.txt
 
 # ========== Crashlytics ==========
 crashlytics-build.properties
